@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BillSplitter</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #0d9488;
+    --teal-dark: #0f766e;
+    --teal-light: #ccfbf1;
+    --bg: #f7f9fb;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e8edf2;
+    --danger: #ef4444;
+    --shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
+    --shadow-lg: 0 8px 30px rgba(15, 23, 42, 0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: linear-gradient(160deg, #e0f2f1 0%, #f7f9fb 40%);
+    display: flex; justify-content: center; min-height: 100vh;
+    color: var(--text);
+  }
+  .app {
+    width: 100%; max-width: 430px; background: var(--bg);
+    min-height: 100vh; display: flex; flex-direction: column;
+    position: relative; overflow: hidden;
+    box-shadow: 0 0 60px rgba(15,23,42,.08);
+  }
+
+  /* ---------- SCREENS ---------- */
+  .screen {
+    display: none; flex-direction: column;
+    padding: 28px 22px 24px; flex: 1;
+    animation: fade .28s ease;
+  }
+  .screen.active { display: flex; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  header.top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px; min-height: 34px;
+  }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+  h2 { font-size: 15px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin: 20px 0 12px; }
+  .logo { display: flex; align-items: center; gap: 8px; }
+  .logo-dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--teal), #14b8a6);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800; font-size: 16px;
+    box-shadow: 0 4px 12px rgba(13,148,136,.35);
+  }
+
+  /* ---------- INPUTS ---------- */
+  input[type=text], input[type=number], select {
+    width: 100%; padding: 15px 16px;
+    border: 1.5px solid var(--border); border-radius: 14px;
+    font-size: 15px; background: var(--card); color: var(--text);
+    transition: border-color .2s, box-shadow .2s;
+    margin-bottom: 12px; outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--teal);
+    box-shadow: 0 0 0 4px rgba(13,148,136,.12);
+  }
+  input::placeholder { color: #94a3b8; }
+
+  /* ---------- BUTTONS ---------- */
+  .btn {
+    background: linear-gradient(135deg, var(--teal), #14b8a6);
+    color: #fff; border: none; padding: 16px;
+    border-radius: 16px; font-size: 16px; font-weight: 700;
+    cursor: pointer; width: 100%; letter-spacing: .2px;
+    box-shadow: 0 6px 18px rgba(13,148,136,.3);
+    transition: transform .15s, box-shadow .15s, opacity .15s;
+  }
+  .btn:hover { box-shadow: 0 8px 24px rgba(13,148,136,.4); }
+  .btn:active { transform: scale(.98); opacity: .92; }
+  .btn.secondary {
+    background: var(--card); color: var(--teal-dark);
+    border: 1.5px solid var(--border); box-shadow: none;
+  }
+  .btn.secondary:hover { border-color: var(--teal); }
+  .btn.small {
+    width: auto; padding: 12px 20px; font-size: 14px; border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(13,148,136,.25);
+  }
+  .link {
+    background: none; border: none; color: var(--teal-dark);
+    font-weight: 700; cursor: pointer; font-size: 14px; padding: 6px 10px;
+    border-radius: 10px; transition: background .15s;
+  }
+  .link:hover { background: var(--teal-light); }
+  .back {
+    background: var(--card); border: 1.5px solid var(--border);
+    width: 38px; height: 38px; border-radius: 12px; font-size: 18px;
+    cursor: pointer; color: var(--text); display: flex;
+    align-items: center; justify-content: center;
+    transition: border-color .15s, background .15s;
+  }
+  .back:hover { border-color: var(--teal); background: var(--teal-light); }
+
+  /* ---------- PEOPLE LIST ---------- */
+  .list { flex: 1; overflow-y: auto; margin: 0 -4px; padding: 0 4px; }
+  .person {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: var(--shadow); font-weight: 500;
+    animation: fade .2s ease;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--teal), #14b8a6);
+    color: #fff; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    margin-right: 12px;
+  }
+  .person-left { display: flex; align-items: center; }
+  .del {
+    color: var(--danger); cursor: pointer; font-weight: bold;
+    border: none; background: #fee2e2; width: 30px; height: 30px;
+    border-radius: 9px; font-size: 16px; line-height: 1;
+    transition: background .15s;
+  }
+  .del:hover { background: #fecaca; }
+
+  /* ---------- BILL CARDS ---------- */
+  .card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 18px; margin-bottom: 12px;
+    cursor: pointer; box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    animation: fade .25s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--teal-light); }
+  .card .title { font-weight: 700; font-size: 16px; letter-spacing: -0.2px; }
+  .card .amount { font-weight: 800; font-size: 17px; color: var(--teal-dark); }
+  .card .sub { font-size: 13px; color: var(--muted); margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+  .row { display: flex; justify-content: space-between; align-items: center; }
+
+  /* ---------- TOTALS BAR ---------- */
+  .stats {
+    display: flex; gap: 10px; margin-bottom: 20px;
+  }
+  .stat {
+    flex: 1; background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 12px; text-align: center;
+    box-shadow: var(--shadow);
+  }
+  .stat .num { font-size: 18px; font-weight: 800; color: var(--teal-dark); }
+  .stat .lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; font-weight: 600; }
+
+  /* ---------- FAB ---------- */
+  .fab {
+    position: fixed; bottom: 100px;
+    right: calc(50% - 215px + 22px);
+    width: 60px; height: 60px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--teal), #14b8a6);
+    color: #fff; border: none; font-size: 30px; cursor: pointer;
+    box-shadow: 0 10px 24px rgba(13,148,136,.4);
+    transition: transform .15s;
+    display: flex; align-items: center; justify-content: center;
+    padding-bottom: 3px;
+  }
+  .fab:hover { transform: scale(1.06) rotate(90deg); }
+  .fab:active { transform: scale(.94); }
+  @media (max-width: 430px) { .fab { right: 22px; } }
+
+  /* ---------- BOTTOM ---------- */
+  .bottom {
+    margin-top: auto; padding-top: 18px;
+    display: flex; gap: 10px; flex-direction: column;
+  }
+
+  /* ---------- CHECKBOXES ---------- */
+  .check {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; font-size: 15px; font-weight: 500;
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 14px; margin-bottom: 9px; cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .check:hover { border-color: var(--teal-light); }
+  .check input {
+    width: 20px; height: 20px; margin: 0;
+    accent-color: var(--teal); cursor: pointer;
+  }
+  .check:has(input:checked) { border-color: var(--teal); background: #f0fdfa; }
+
+  /* ---------- EMPTY ---------- */
+  .empty {
+    text-align: center; color: var(--muted); padding: 50px 20px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .empty .icon { font-size: 40px; display: block; margin-bottom: 12px; opacity: .5; }
+
+  /* ---------- SETTLEMENTS ---------- */
+  .settle {
+    background: linear-gradient(135deg, #ecfdf5, #f0fdfa);
+    border: 1.5px solid #a7f3d0; border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 10px; font-size: 15px;
+    display: flex; align-items: center; gap: 12px;
+    font-weight: 500; box-shadow: 0 2px 10px rgba(13,148,136,.06);
+    animation: fade .3s ease;
+  }
+  .settle .arrow { color: var(--teal); font-weight: 800; font-size: 18px; }
+  .settle b { color: var(--teal-dark); font-weight: 800; }
+
+  /* ---------- DETAIL ---------- */
+  .detail {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 20px; margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .detail p { margin-bottom: 14px; font-size: 14px; color: var(--muted); display: flex; justify-content: space-between; }
+  .detail p:last-child { margin-bottom: 0; }
+  .detail p b { color: var(--text); font-weight: 700; font-size: 15px; text-align: right; }
+
+  /* ---------- HISTORY ---------- */
+  .history-card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 18px; padding: 18px; margin-bottom: 12px;
+    cursor: pointer; display: flex; justify-content: space-between;
+    align-items: center; box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s;
+    animation: fade .25s ease;
+  }
+  .history-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .history-card .title { font-weight: 700; font-size: 16px; }
+  .history-card .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .chevron { color: #cbd5e1; font-size: 22px; font-weight: 300; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SCREEN 1: START -->
+  <div id="screen-start" class="screen active">
+    <header class="top">
+      <div class="logo"><div class="logo-dot">B</div><h1>BillSplitter</h1></div>
+      <button class="link" onclick="showHistory()">History</button>
+    </header>
+    <input id="groupName" type="text" placeholder="Group or event name" />
+    <h2>People</h2>
+    <div id="peopleList" class="list"></div>
+    <div class="row" style="margin-top:12px;gap:10px">
+      <input id="personName" type="text" placeholder="Enter name" style="margin-bottom:0" />
+      <button class="btn small" onclick="addPerson()">Add</button>
+    </div>
+    <div class="bottom">
+      <button class="btn" onclick="startGroup()">Start Splitting</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: HOME -->
+  <div id="screen-home" class="screen">
+    <header class="top">
+      <h1 id="homeGroupName">Group</h1>
+    </header>
+    <div class="stats" id="homeStats"></div>
+    <div id="billList" class="list"></div>
+    <button class="fab" onclick="openAddBill()">+</button>
+    <div class="bottom">
+      <button class="btn" onclick="calculate()">Calculate Split</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: ADD BILL -->
+  <div id="screen-add" class="screen">
+    <header class="top">
+      <button class="back" onclick="showScreen('home')">←</button>
+      <h1 id="addTitle" style="font-size:20px">Add a bill</h1>
+      <div style="width:38px"></div>
+    </header>
+    <input id="billTitle" type="text" placeholder="What was it for? (e.g. Dinner)" />
+    <input id="billAmount" type="number" placeholder="Amount" step="0.01" />
+    <select id="billPayer"></select>
+    <h2>Who's involved?</h2>
+    <div id="participantsList"></div>
+    <div class="bottom">
+      <button class="btn" onclick="saveBill()">Save Bill</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: BILL DETAIL -->
+  <div id="screen-detail" class="screen">
+    <header class="top">
+      <button class="back" onclick="showScreen('home')">←</button>
+      <h1 style="font-size:20px">Bill Detail</h1>
+      <div style="width:38px"></div>
+    </header>
+    <div id="detailContent"></div>
+    <div class="bottom">
+      <button class="btn" onclick="editBill()">Edit Bill</button>
+      <button class="btn secondary" onclick="deleteBill()">Delete</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 5: RESULTS -->
+  <div id="screen-results" class="screen">
+    <header class="top"><h1>Settle Up</h1></header>
+    <div class="stats" id="resultsSummary"></div>
+    <div id="resultsList" class="list"></div>
+    <div class="bottom">
+      <button class="btn secondary" onclick="showScreen('home')">Back to Bills</button>
+      <button class="btn" onclick="finishEvent()">Done</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 6: HISTORY -->
+  <div id="screen-history" class="screen">
+    <header class="top">
+      <button class="back" onclick="showScreen('start')">←</button>
+      <h1 style="font-size:20px">History</h1>
+      <div style="width:38px"></div>
+    </header>
+    <div id="historyList" class="list"></div>
+  </div>
+
+  <!-- SCREEN 7: HISTORY DETAIL -->
+  <div id="screen-history-detail" class="screen">
+    <header class="top">
+      <button class="back" onclick="showHistory()">←</button>
+      <h1 id="histDetailName" style="font-size:20px">Event</h1>
+      <div style="width:38px"></div>
+    </header>
+    <div id="histDetailContent" class="list"></div>
+  </div>
+
+</div>
+
+<script>
+let people = [], bills = [], groupName = "", history = [];
+let editingIndex = -1, currentBillIndex = -1;
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  if (name === 'home') renderHome();
+  if (name === 'start') renderPeople();
+}
+
+/* ---- HELPERS ---- */
+function initials(name) {
+  return name.trim().split(/\s+/).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+}
+
+/* ---- PEOPLE ---- */
+function addPerson() {
+  const el = document.getElementById('personName');
+  const name = el.value.trim();
+  if (!name) return;
+  if (people.includes(name)) { alert('Already added.'); return; }
+  people.push(name);
+  el.value = '';
+  renderPeople();
+}
+function removePerson(i) { people.splice(i, 1); renderPeople(); }
+function renderPeople() {
+  const list = document.getElementById('peopleList');
+  if (people.length === 0) {
+    list.innerHTML = '<div class="empty"><span class="icon">👥</span>No people yet.<br>Add names above to get started.</div>';
+    return;
+  }
+  list.innerHTML = people.map((p, i) =>
+    `<div class="person">
+       <div class="person-left"><div class="avatar">${initials(p)}</div><span>${p}</span></div>
+       <button class="del" onclick="removePerson(${i})">×</button>
+     </div>`
+  ).join('');
+}
+function startGroup() {
+  groupName = document.getElementById('groupName').value.trim() || 'My Group';
+  if (people.length === 0) { alert('Add at least one person.'); return; }
+  showScreen('home');
+}
+
+/* ---- HOME ---- */
+function renderHome() {
+  document.getElementById('homeGroupName').textContent = groupName || 'Group';
+  const total = bills.reduce((s, b) => s + b.amount, 0);
+  document.getElementById('homeStats').innerHTML = `
+    <div class="stat"><div class="num">${people.length}</div><div class="lbl">People</div></div>
+    <div class="stat"><div class="num">${bills.length}</div><div class="lbl">Bills</div></div>
+    <div class="stat"><div class="num">$${total.toFixed(0)}</div><div class="lbl">Total</div></div>`;
+  const list = document.getElementById('billList');
+  if (bills.length === 0) {
+    list.innerHTML = '<div class="empty"><span class="icon">🧾</span>No bills yet.<br>Tap + to add your first one.</div>';
+    return;
+  }
+  list.innerHTML = bills.map((b, i) =>
+    `<div class="card" onclick="openDetail(${i})">
+       <div class="row"><span class="title">${b.title}</span><span class="amount">$${b.amount.toFixed(2)}</span></div>
+       <div class="sub"><span class="avatar" style="width:22px;height:22px;font-size:10px;margin:0">${initials(b.payer)}</span> Paid by ${b.payer}</div>
+     </div>`
+  ).join('');
+}
+
+/* ---- ADD BILL ---- */
+function openAddBill() {
+  editingIndex = -1;
+  document.getElementById('addTitle').textContent = 'Add a bill';
+  document.getElementById('billTitle').value = '';
+  document.getElementById('billAmount').value = '';
+  document.getElementById('billPayer').innerHTML = people.map(p => `<option>${p}</option>`).join('');
+  document.getElementById('participantsList').innerHTML = people.map(p =>
+    `<label class="check"><input type="checkbox" value="${p}" checked> ${p}</label>`
+  ).join('');
+  showScreen('add');
+}
+function saveBill() {
+  const title = document.getElementById('billTitle').value.trim();
+  const amount = parseFloat(document.getElementById('billAmount').value);
+  const payer = document.getElementById('billPayer').value;
+  const participants = [...document.querySelectorAll('#participantsList input:checked')].map(c => c.value);
+  if (!title || isNaN(amount) || amount <= 0) { alert('Enter a title and valid amount.'); return; }
+  if (participants.length === 0) { alert('Select at least one participant.'); return; }
+  const bill = { title, amount, payer, participants, date: new Date().toLocaleString() };
+  if (editingIndex >= 0) { bills[editingIndex] = bill; editingIndex = -1; }
+  else { bills.push(bill); }
+  showScreen('home');
+}
+
+/* ---- DETAIL ---- */
+function openDetail(i) {
+  currentBillIndex = i;
+  const b = bills[i];
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail">
+      <p>Bill <b>${b.title}</b></p>
+      <p>Amount <b>$${b.amount.toFixed(2)}</b></p>
+      <p>Paid by <b>${b.payer}</b></p>
+      <p>Participants <b>${b.participants.join(', ')}</b></p>
+      <p>Date <b>${b.date}</b></p>
+    </div>`;
+  showScreen('detail');
+}
+function editBill() {
+  const b = bills[currentBillIndex];
+  editingIndex = currentBillIndex;
+  document.getElementById('addTitle').textContent = 'Edit bill';
+  document.getElementById('billTitle').value = b.title;
+  document.getElementById('billAmount').value = b.amount;
+  document.getElementById('billPayer').innerHTML = people.map(p =>
+    `<option ${p === b.payer ? 'selected' : ''}>${p}</option>`).join('');
+  document.getElementById('participantsList').innerHTML = people.map(p =>
+    `<label class="check"><input type="checkbox" value="${p}" ${b.participants.includes(p) ? 'checked' : ''}> ${p}</label>`
+  ).join('');
+  showScreen('add');
+}
+function deleteBill() {
+  if (!confirm('Delete this bill?')) return;
+  bills.splice(currentBillIndex, 1);
+  showScreen('home');
+}
+
+/* ---- CALCULATE ---- */
+function calculate() {
+  if (bills.length === 0) { alert('Add some bills first.'); return; }
+  const net = {};
+  people.forEach(p => net[p] = 0);
+  bills.forEach(b => {
+    const share = b.amount / b.participants.length;
+    b.participants.forEach(p => net[p] -= share);
+    net[b.payer] += b.amount;
+  });
+  const debtors = Object.entries(net).filter(([, v]) => v < -0.005).map(([n, v]) => ({ n, v: -v })).sort((a, b) => b.v - a.v);
+  const creditors = Object.entries(net).filter(([, v]) => v > 0.005).map(([n, v]) => ({ n, v })).sort((a, b) => b.v - a.v);
+  const settlements = [];
+  let di = 0, ci = 0;
+  while (di < debtors.length && ci < creditors.length) {
+    const amt = Math.min(debtors[di].v, creditors[ci].v);
+    if (amt > 0.005) settlements.push({ from: debtors[di].n, to: creditors[ci].n, amt });
+    debtors[di].v -= amt; creditors[ci].v -= amt;
+    if (debtors[di].v < 0.005) di++;
+    if (creditors[ci].v < 0.005) ci++;
+  }
+  const total = bills.reduce((s, b) => s + b.amount, 0);
+  document.getElementById('resultsSummary').innerHTML = `
+    <div class="stat"><div class="num">${people.length}</div><div class="lbl">People</div></div>
+    <div class="stat"><div class="num">${bills.length}</div><div class="lbl">Bills</div></div>
+    <div class="stat"><div class="num">$${total.toFixed(0)}</div><div class="lbl">Total</div></div>`;
+  document.getElementById('resultsList').innerHTML = settlements.length
+    ? settlements.map(s =>
+        `<div class="settle">
+           <span>${s.from}</span>
+           <span class="arrow">→</span>
+           <span>${s.to}</span>
+           <b style="margin-left:auto">$${s.amt.toFixed(2)}</b>
+         </div>`).join('')
+    : '<div class="empty"><span class="icon">🎉</span>All settled up!<br>Nobody owes anything.</div>';
+  window._lastSettlements = settlements.map(s => `${s.from} pays ${s.to} $${s.amt.toFixed(2)}`);
+  showScreen('results');
+}
+
+/* ---- DONE ---- */
+function finishEvent() {
+  history.push({
+    groupName: groupName || 'My Group',
+    date: new Date().toLocaleDateString(),
+    bills: JSON.parse(JSON.stringify(bills)),
+    settlements: window._lastSettlements || []
+  });
+  bills = []; people = []; groupName = '';
+  document.getElementById('groupName').value = '';
+  document.getElementById('personName').value = '';
+  renderPeople();
+  showScreen('start');
+}
+
+/* ---- HISTORY ---- */
+function showHistory() {
+  const list = document.getElementById('historyList');
+  if (history.length === 0) {
+    list.innerHTML = '<div class="empty"><span class="icon">📋</span>No past events yet.<br>Finish a split to see it here.</div>';
+  } else {
+    list.innerHTML = history.map((h, i) =>
+      `<div class="history-card" onclick="openHistoryDetail(${i})">
+         <div><div class="title">${h.groupName}</div><div class="sub">${h.date}</div></div>
+         <span class="chevron">›</span>
+       </div>`).join('');
+  }
+  showScreen('history');
+}
+function openHistoryDetail(i) {
+  const h = history[i];
+  document.getElementById('histDetailName').textContent = h.groupName;
+  document.getElementById('histDetailContent').innerHTML = `
+    <p style="color:var(--muted);margin-bottom:16px;font-size:14px">${h.date}</p>
+    <h2>Bills</h2>
+    ${h.bills.map(b => `<div class="detail"><p>${b.title} <b>$${b.amount.toFixed(2)}</b></p><p>Paid by <b>${b.payer}</b></p></div>`).join('')}
+    <h2>Settlements</h2>
+    ${h.settlements.length ? h.settlements.map(s => `<div class="settle">${s}</div>`).join('') : '<div class="empty">All settled.</div>'}`;
+  showScreen('history-detail');
+}
+
+renderPeople();
+</script>
+</body>
+</html>
